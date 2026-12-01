@@ -117,49 +117,41 @@ TEST_F( SingleBandRasterTest, CoordinatesTransformToRaster )
 {
     double x = -336531.4064;
     double y = -1189032.2883;
-    double row, col;
 
-    r.transformCoordinatesToRaster( x, y, row, col );
+    auto [row, col] = r.transformCoordinatesToRaster( x, y );
     EXPECT_EQ( (int)row, 0 );
     EXPECT_EQ( (int)col, 0 );
 
     x = -336308.7447;
     y = -1189206.9638;
 
-    r.transformCoordinatesToRaster( x, y, row, col );
-    EXPECT_EQ( (int)row, 174 );
-    EXPECT_EQ( (int)col, 222 );
+    auto [rowEnd, colEnd] = r.transformCoordinatesToRaster( x, y );
+    EXPECT_EQ( (int)rowEnd, 174 );
+    EXPECT_EQ( (int)colEnd, 222 );
 
-    double row1, col1;
     std::shared_ptr<OGRPoint> p = std::make_shared<OGRPoint>( x, y );
+    auto [row1, col1] = r.transformCoordinatesToRaster( p );
+    EXPECT_EQ( row1, rowEnd );
+    EXPECT_EQ( col1, colEnd );
 
-    r.transformCoordinatesToRaster( p, row1, col1 );
-    EXPECT_EQ( row1, row );
-    EXPECT_EQ( col1, col );
-
-    // outside of raster
-    // x = -336539.10;
-    // y = -1189212.01;
-
-    // r.transformCoordinatesToRaster( x, y, row, col );
+    auto [row2, col2] = r.transformCoordinatesToRaster( OGRPoint( x, y ) );
+    EXPECT_EQ( row2, rowEnd );
+    EXPECT_EQ( col2, colEnd );
 }
 
 TEST_F( SingleBandRasterTest, CoordinatesTransformToWorld )
 {
-    double x, y;
-    double row = 0;
-    double col = 0;
+    auto [x0, y0] = r.transformCoordinatesToWorld( 0.0, 0.0 );
+    EXPECT_DOUBLE_EQ( x0, -336531.64529999997 );
+    EXPECT_DOUBLE_EQ( y0, -1189032.1188999999 );
 
-    r.transformCoordinatesToWorld( row, col, x, y );
-    EXPECT_DOUBLE_EQ( x, -336531.64529999997 );
-    EXPECT_DOUBLE_EQ( y, -1189032.1188999999 );
+    auto [x1, y1] = r.transformCoordinatesToWorld( 174.0, 222.0 );
+    EXPECT_DOUBLE_EQ( x1, -336309.64529999997 );
+    EXPECT_DOUBLE_EQ( y1, -1189206.1188999999 );
 
-    row = 174;
-    col = 222;
-
-    r.transformCoordinatesToWorld( row, col, x, y );
-    EXPECT_DOUBLE_EQ( x, -336309.64529999997 );
-    EXPECT_DOUBLE_EQ( y, -1189206.1188999999 );
+    auto [px, py] = r.transformCoordinatesToWorld( OGRPoint( 222.0, 174.0 ) );
+    EXPECT_DOUBLE_EQ( px, x1 );
+    EXPECT_DOUBLE_EQ( py, y1 );
 }
 
 TEST_F( SingleBandRasterTest, NoData )
@@ -407,13 +399,11 @@ TEST_F( SingleBandRasterTest, NullSharedPtrPointSafety )
 {
     std::shared_ptr<OGRPoint> nullPoint;
 
-    double row = 1.0, col = 1.0;
-    r.transformCoordinatesToRaster( nullPoint, row, col );
+    const auto [row, col] = r.transformCoordinatesToRaster( nullPoint );
     EXPECT_TRUE( std::isnan( row ) );
     EXPECT_TRUE( std::isnan( col ) );
 
-    double x = 1.0, y = 1.0;
-    r.transformCoordinatesToWorld( nullPoint, x, y );
+    const auto [x, y] = r.transformCoordinatesToWorld( nullPoint );
     EXPECT_TRUE( std::isnan( x ) );
     EXPECT_TRUE( std::isnan( y ) );
 

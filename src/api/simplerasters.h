@@ -33,6 +33,22 @@ Copyright (C) 2023 Jan Caha
 #endif
 
 //////////
+// Structs
+//////////
+
+struct RasterCoord
+{
+    double row = 0.0;
+    double col = 0.0;
+};
+
+struct WorldCoord
+{
+    double x = 0.0;
+    double y = 0.0;
+};
+
+//////////
 // Classes
 //////////
 
@@ -54,11 +70,14 @@ class SIMPLERASTERS_API AbstractRaster
     double yCellSize() const;
     bool hasSquareCells() const;
 
-    void transformCoordinatesToRaster( const double &x, const double &y, double &row, double &col ) const;
-    void transformCoordinatesToWorld( const double &row, const double &col, double &x, double &y ) const;
+    RasterCoord transformCoordinatesToRaster( double x, double y ) const;
+    WorldCoord transformCoordinatesToWorld( double row, double col ) const;
 
-    void transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const;
-    void transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p, double &x, double &y ) const;
+    RasterCoord transformCoordinatesToRaster( const OGRPoint &p ) const;
+    WorldCoord transformCoordinatesToWorld( const OGRPoint &p ) const;
+
+    RasterCoord transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p ) const;
+    WorldCoord transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p ) const;
 
     bool isInside( double x, double y ) const;
     bool isInside( const std::shared_ptr<OGRPoint> &p ) const;
@@ -98,6 +117,12 @@ class SIMPLERASTERS_API AbstractRaster
     void storeLastErrorMessage();
 
     void setUpGDAL();
+
+    void transformCoordinatesToRaster( const double &x, const double &y, double &row, double &col ) const;
+    void transformCoordinatesToWorld( const double &row, const double &col, double &x, double &y ) const;
+
+    void transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const;
+    void transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p, double &x, double &y ) const;
 
     void bBoxCoordinates( double &minX, double &maxX, double &minY, double &maxY ) const;
 };

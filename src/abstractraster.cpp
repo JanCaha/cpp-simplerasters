@@ -32,46 +32,86 @@ void AbstractRaster::storeLastErrorMessage()
 
 std::string AbstractRaster::error() const { return mError; }
 
-void AbstractRaster::transformCoordinatesToRaster( const double &x, const double &y, double &row, double &col ) const
+RasterCoord AbstractRaster::transformCoordinatesToRaster( const double x, const double y ) const
 {
     std::array<double, 6> invGeoTransform{};
 
     if ( !GDALInvGeoTransform( mGeoTransform.data(), invGeoTransform.data() ) )
     {
-        row = col = std::numeric_limits<double>::quiet_NaN();
-        return;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        return { nan, nan };
     }
 
-    col = invGeoTransform[0] + invGeoTransform[1] * x + invGeoTransform[2] * y;
-    row = invGeoTransform[3] + invGeoTransform[4] * x + invGeoTransform[5] * y;
+    const double col = invGeoTransform[0] + invGeoTransform[1] * x + invGeoTransform[2] * y;
+    const double row = invGeoTransform[3] + invGeoTransform[4] * x + invGeoTransform[5] * y;
+    return { row, col };
+}
+
+RasterCoord AbstractRaster::transformCoordinatesToRaster( const OGRPoint &p ) const
+{
+    return transformCoordinatesToRaster( p.getX(), p.getY() );
+}
+
+RasterCoord AbstractRaster::transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p ) const
+{
+    if ( !p )
+    {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        return { nan, nan };
+    }
+
+    return transformCoordinatesToRaster( p->getX(), p->getY() );
+}
+
+void AbstractRaster::transformCoordinatesToRaster( const double &x, const double &y, double &row, double &col ) const
+{
+    const auto [r, c] = transformCoordinatesToRaster( x, y );
+    row = r;
+    col = c;
 }
 
 void AbstractRaster::transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const
 {
+    const auto [r, c] = transformCoordinatesToRaster( p );
+    row = r;
+    col = c;
+}
+
+WorldCoord AbstractRaster::transformCoordinatesToWorld( const double row, const double col ) const
+{
+    const double x = mGeoTransform[0] + mGeoTransform[1] * col + mGeoTransform[2] * row;
+    const double y = mGeoTransform[3] + mGeoTransform[4] * col + mGeoTransform[5] * row;
+    return { x, y };
+}
+
+WorldCoord AbstractRaster::transformCoordinatesToWorld( const OGRPoint &p ) const
+{
+    return transformCoordinatesToWorld( p.getY(), p.getX() );
+}
+
+WorldCoord AbstractRaster::transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p ) const
+{
     if ( !p )
     {
-        row = col = std::numeric_limits<double>::quiet_NaN();
-        return;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        return { nan, nan };
     }
 
-    transformCoordinatesToRaster( p->getX(), p->getY(), row, col );
+    return transformCoordinatesToWorld( p->getY(), p->getX() );
 }
 
 void AbstractRaster::transformCoordinatesToWorld( const double &row, const double &col, double &x, double &y ) const
 {
-    x = mGeoTransform[0] + mGeoTransform[1] * col + mGeoTransform[2] * row;
-    y = mGeoTransform[3] + mGeoTransform[4] * col + mGeoTransform[5] * row;
+    const auto [wx, wy] = transformCoordinatesToWorld( row, col );
+    x = wx;
+    y = wy;
 }
 
 void AbstractRaster::transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p, double &x, double &y ) const
 {
-    if ( !p )
-    {
-        x = y = std::numeric_limits<double>::quiet_NaN();
-        return;
-    }
-
-    transformCoordinatesToWorld( p->getY(), p->getX(), x, y );
+    const auto [wx, wy] = transformCoordinatesToWorld( p );
+    x = wx;
+    y = wy;
 }
 
 bool AbstractRaster::isValid() const { return mValid; }
