@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <cmath>
+
 #include "api/simplerasters.h"
 #include "helpers.h"
 
@@ -26,19 +29,16 @@ std::string AbstractRaster::error() const { return mError; }
 
 void AbstractRaster::transformCoordinatesToRaster( const double &x, const double &y, double &row, double &col ) const
 {
-    double div = ( mGeoTransform[2] * mGeoTransform[4] - mGeoTransform[1] * mGeoTransform[5] );
+    std::array<double, 6> invGeoTransform{};
 
-    if ( std::abs( div ) < 1e-12 )
+    if ( !GDALInvGeoTransform( mGeoTransform.data(), invGeoTransform.data() ) )
     {
         row = col = std::numeric_limits<double>::quiet_NaN();
         return;
     }
 
-    col =
-        -( mGeoTransform[2] * ( mGeoTransform[3] - y ) + mGeoTransform[5] * x - mGeoTransform[0] * mGeoTransform[5] ) /
-        div;
-    row = ( mGeoTransform[1] * ( mGeoTransform[3] - y ) + mGeoTransform[4] * x - mGeoTransform[0] * mGeoTransform[4] ) /
-          div;
+    col = invGeoTransform[0] + invGeoTransform[1] * x + invGeoTransform[2] * y;
+    row = invGeoTransform[3] + invGeoTransform[4] * x + invGeoTransform[5] * y;
 }
 
 void AbstractRaster::transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const
@@ -87,45 +87,56 @@ bool AbstractRaster::isInside( const std::shared_ptr<OGRPoint> &p ) const
 
 void AbstractRaster::bBoxCoordinates( double &minX, double &maxX, double &minY, double &maxY ) const
 {
-    minX = mGeoTransform[0];
-    minY = mGeoTransform[3];
-
-    maxX = minX + ( width() * mGeoTransform[1] );
-    maxY = minY + ( height() * mGeoTransform[5] );
-
-    double tmp;
-
-    if ( maxX < minX )
+    if ( mRows <= 0 || mCols <= 0 )
     {
-        tmp = minX;
-        minX = maxX;
-        maxX = tmp;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        minX = maxX = minY = maxY = nan;
+        return;
     }
 
-    if ( maxY < minY )
-    {
-        tmp = minY;
-        minY = maxY;
-        maxY = tmp;
-    }
+    double x0, y0, x1, y1, x2, y2, x3, y3;
+    transformCoordinatesToWorld( 0.0, 0.0, x0, y0 );
+    transformCoordinatesToWorld( 0.0, static_cast<double>( mCols ), x1, y1 );
+    transformCoordinatesToWorld( static_cast<double>( mRows ), static_cast<double>( mCols ), x2, y2 );
+    transformCoordinatesToWorld( static_cast<double>( mRows ), 0.0, x3, y3 );
+
+    const auto [minXVal, maxXVal] = std::minmax( { x0, x1, x2, x3 } );
+    const auto [minYVal, maxYVal] = std::minmax( { y0, y1, y2, y3 } );
+
+    minX = minXVal;
+    maxX = maxXVal;
+    minY = minYVal;
+    maxY = maxYVal;
 }
 
 bool AbstractRaster::isInside( const OGRPoint &p ) const
 {
-    double minX, maxX, minY, maxY;
-
-    bBoxCoordinates( minX, maxX, minY, maxY );
-
-    if ( minX <= p.getX() && p.getX() <= maxX && minY <= p.getY() && p.getY() <= maxY )
+    if ( mRows <= 0 || mCols <= 0 )
     {
-        return true;
+        return false;
     }
 
-    return false;
+    double row = 0.0;
+    double col = 0.0;
+    transformCoordinatesToRaster( p.getX(), p.getY(), row, col );
+
+    if ( std::isnan( row ) || std::isnan( col ) )
+    {
+        return false;
+    }
+
+    return row >= 0.0 && row < static_cast<double>( mRows ) && col >= 0.0 && col < static_cast<double>( mCols );
 }
 
 OGRPolygon AbstractRaster::boundingBox() const
 {
+    OGRPolygon poly;
+
+    if ( mRows <= 0 || mCols <= 0 )
+    {
+        return poly;
+    }
+
     double minX, maxX, minY, maxY;
 
     bBoxCoordinates( minX, maxX, minY, maxY );
@@ -137,7 +148,6 @@ OGRPolygon AbstractRaster::boundingBox() const
     ring.addPoint( minX, maxY );
     ring.addPoint( minX, minY );
 
-    OGRPolygon poly = OGRPolygon();
     poly.addRing( &ring );
 
     return poly;
