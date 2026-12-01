@@ -11,6 +11,11 @@ SingleBandRaster::SingleBandRaster( SingleBandRaster &&other ) noexcept
 {
     other.mValid = false;
     other.mDataValid = false;
+    other.mRows = 0;
+    other.mCols = 0;
+    other.mDataType = GDALDataType::GDT_Unknown;
+    other.mNoData = std::numeric_limits<double>::quiet_NaN();
+    other.mHasNoData = false;
 }
 
 SingleBandRaster &SingleBandRaster::operator=( SingleBandRaster &&other ) noexcept
@@ -24,6 +29,11 @@ SingleBandRaster &SingleBandRaster::operator=( SingleBandRaster &&other ) noexce
 
         other.mValid = false;
         other.mDataValid = false;
+        other.mRows = 0;
+        other.mCols = 0;
+        other.mDataType = GDALDataType::GDT_Unknown;
+        other.mNoData = std::numeric_limits<double>::quiet_NaN();
+        other.mHasNoData = false;
     }
 
     return *this;
@@ -403,24 +413,36 @@ SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const GDALDat
     mNoData =
         mHasNoData ? convertValueForDataType( other.mNoData, mDataType ) : std::numeric_limits<double>::quiet_NaN();
 
+    if ( !mValid || cells() == 0 )
+    {
+        mDataValid = false;
+        return;
+    }
+
     prepareDataArray();
 
     if ( copyValues )
     {
+        if ( !other.mDataValid || !other.mData )
+        {
+            mData.reset();
+            mDataValid = false;
+            return;
+        }
+
         for ( size_t i = 0; i < cells(); i++ )
         {
-            const double val = other.value( i );
-            if ( mHasNoData && simplerasters::compareValues( val, other.mNoData ) )
+            if ( mHasNoData && simplerasters::compareValues( other.mData[i], other.mNoData ) )
             {
                 mData[i] = mNoData;
             }
             else
             {
-                mData[i] = convertValueForDataType( val, mDataType );
+                mData[i] = convertValueForDataType( other.mData[i], mDataType );
             }
         }
 
-        mDataValid = other.mDataValid;
+        mDataValid = true;
     }
     else
     {
@@ -449,13 +471,14 @@ bool SingleBandRaster::sameDataType( const SingleBandRaster &other ) const { ret
 
 bool SingleBandRaster::sameValues( const SingleBandRaster &other, const double epsilon ) const
 {
-    bool same;
+    if ( !mDataValid || !other.mDataValid || !sameDimensions( other ) )
+    {
+        return false;
+    }
 
     for ( size_t i = 0; i < cells(); i++ )
     {
-        same = simplerasters::compareValues( value( i ), other.value( i ), epsilon );
-
-        if ( !same )
+        if ( !simplerasters::compareValues( mData[i], other.mData[i], epsilon ) )
         {
             return false;
         }
