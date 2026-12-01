@@ -80,8 +80,8 @@ class SIMPLERASTERS_API AbstractRaster
     bool mValid = false;
     std::string mError;
 
-    int mRows = -1;
-    int mCols = -1;
+    int mRows = 0;
+    int mCols = 0;
 
     OGRSpatialReference mCrs;
 
