@@ -3,7 +3,6 @@
 #include <utility>
 
 #include "api/simplerasters.h"
-#include "helpers.h"
 
 SingleBandRaster::SingleBandRaster( SingleBandRaster &&other ) noexcept
     : AbstractRaster( std::move( other ) ), mDataType( other.mDataType ), mNoData( other.mNoData ),
@@ -72,11 +71,18 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
     if ( res != CPLErr::CE_None )
     {
         storeLastErrorMessage();
+        if ( mError.empty() )
+        {
+            mError = "Failed to read geotransform.";
+        }
         return;
     }
 
-    mRows = dataset->GetRasterYSize();
-    mCols = dataset->GetRasterXSize();
+    if ( bandNumber > static_cast<std::size_t>( std::numeric_limits<int>::max() ) )
+    {
+        mError = "Illegal band number.";
+        return;
+    }
 
     GDALRasterBand *band = dataset->GetRasterBand( static_cast<int>( bandNumber ) );
 
@@ -86,7 +92,16 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
         return;
     }
 
-    mValid = true;
+    const int rows = dataset->GetRasterYSize();
+    const int cols = dataset->GetRasterXSize();
+    if ( rows <= 0 || cols <= 0 )
+    {
+        mError = "Raster has invalid dimensions.";
+        return;
+    }
+
+    mRows = rows;
+    mCols = cols;
 
     if ( dataType == GDALDataType::GDT_Unknown )
     {
@@ -110,6 +125,9 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
 
     if ( ret != CPLErr::CE_None )
     {
+        mData.reset();
+        mRows = 0;
+        mCols = 0;
         storeLastErrorMessage();
         return;
     }
@@ -130,6 +148,7 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
         }
     }
 
+    mValid = true;
     mDataValid = true;
 }
 
