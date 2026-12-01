@@ -584,6 +584,17 @@ TEST_F( SingleBandRasterTest, TryValue )
     EXPECT_FALSE( noNoData.tryValue( -1, 0 ).has_value() );
 }
 
+TEST_F( SingleBandRasterTest, DataSpan )
+{
+    const std::span<const double> buf = r.data();
+    ASSERT_EQ( buf.size(), r.cells() );
+    EXPECT_DOUBLE_EQ( buf[0], r.value( 0, 0 ) );
+    EXPECT_DOUBLE_EQ( buf[r.cells() - 1], r.value( r.height() - 1, r.width() - 1 ) );
+
+    SingleBandRaster empty;
+    EXPECT_TRUE( empty.data().empty() );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );

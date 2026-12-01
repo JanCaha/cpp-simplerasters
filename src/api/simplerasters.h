@@ -10,6 +10,7 @@ Copyright (C) 2023 Jan Caha
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>
@@ -184,6 +185,7 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
                    const std::vector<std::string> &creationOptions = {} );
 
     std::size_t dataSize() const;
+    std::span<const double> data() const;
 
     GDALDataType gdalDataType() const;
 

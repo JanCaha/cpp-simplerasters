@@ -625,6 +625,16 @@ SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const bool co
 
 std::size_t SingleBandRaster::dataSize() const { return GDALGetDataTypeSizeBytes( mDataType ) * cells(); }
 
+std::span<const double> SingleBandRaster::data() const
+{
+    if ( !mData || !mDataValid )
+    {
+        return {};
+    }
+
+    return { mData.get(), cells() };
+}
+
 GDALDataType SingleBandRaster::gdalDataType() const { return mDataType; }
 
 bool SingleBandRaster::sameDataType( const SingleBandRaster &other ) const { return mDataType == other.gdalDataType(); }
