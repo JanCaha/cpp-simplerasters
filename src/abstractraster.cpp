@@ -43,6 +43,12 @@ void AbstractRaster::transformCoordinatesToRaster( const double &x, const double
 
 void AbstractRaster::transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const
 {
+    if ( !p )
+    {
+        row = col = std::numeric_limits<double>::quiet_NaN();
+        return;
+    }
+
     transformCoordinatesToRaster( p->getX(), p->getY(), row, col );
 }
 
@@ -54,6 +60,12 @@ void AbstractRaster::transformCoordinatesToWorld( const double &row, const doubl
 
 void AbstractRaster::transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p, double &x, double &y ) const
 {
+    if ( !p )
+    {
+        x = y = std::numeric_limits<double>::quiet_NaN();
+        return;
+    }
+
     transformCoordinatesToWorld( p->getY(), p->getX(), x, y );
 }
 
@@ -63,7 +75,15 @@ bool AbstractRaster::isProjected() const { return mCrs.IsProjected(); };
 
 void AbstractRaster::setUpGDAL() { registerGDAL(); }
 
-bool AbstractRaster::isInside( const std::shared_ptr<OGRPoint> &p ) const { return isInside( *p.get() ); }
+bool AbstractRaster::isInside( const std::shared_ptr<OGRPoint> &p ) const
+{
+    if ( !p )
+    {
+        return false;
+    }
+
+    return isInside( *p );
+}
 
 void AbstractRaster::bBoxCoordinates( double &minX, double &maxX, double &minY, double &maxY ) const
 {

@@ -388,6 +388,23 @@ TEST( SingleBandRaster, SameGeotransform )
     ASSERT_FALSE( r.sameGeotransform( rWGS84 ) );
 }
 
+TEST_F( SingleBandRasterTest, NullSharedPtrPointSafety )
+{
+    std::shared_ptr<OGRPoint> nullPoint;
+
+    double row = 1.0, col = 1.0;
+    r.transformCoordinatesToRaster( nullPoint, row, col );
+    EXPECT_TRUE( std::isnan( row ) );
+    EXPECT_TRUE( std::isnan( col ) );
+
+    double x = 1.0, y = 1.0;
+    r.transformCoordinatesToWorld( nullPoint, x, y );
+    EXPECT_TRUE( std::isnan( x ) );
+    EXPECT_TRUE( std::isnan( y ) );
+
+    EXPECT_FALSE( r.isInside( nullPoint ) );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );
