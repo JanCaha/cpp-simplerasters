@@ -13,6 +13,7 @@ ProjectedSquareCellRaster::ProjectedSquareCellRaster( const std::string &path, G
 
 void ProjectedSquareCellRaster::validate()
 {
+    const bool hadValidData = mDataValid;
     mValid = false;
     mDataValid = false;
 
@@ -28,7 +29,7 @@ void ProjectedSquareCellRaster::validate()
         return;
     }
 
-    mDataValid = true;
+    mDataValid = hadValidData;
     mValid = true;
 }
 
