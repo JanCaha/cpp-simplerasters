@@ -12,6 +12,7 @@ Copyright (C) 2023 Jan Caha
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include "cpl_error.h"
 #include "gdal.h"
@@ -88,6 +89,8 @@ class SIMPLERASTERS_API AbstractRaster
     std::string error() const;
 
     OGRSpatialReference crs() const { return mCrs; }
+
+    const std::array<double, 6> &geoTransform() const { return mGeoTransform; }
 
     OGRPolygon boundingBox() const;
 
@@ -166,6 +169,7 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
 
     double noData() const;
     void setNoData( double value );
+    void clearNoData();
     bool hasNoData() const;
 
     double cornerValue( const double row, const double column ) const;
@@ -176,7 +180,8 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
 
     void prefillValues( const double value );
 
-    bool saveFile( const std::filesystem::path &filename, const std::string &driverName = "GTiff" );
+    bool saveFile( const std::filesystem::path &filename, const std::string &driverName = "GTiff",
+                   const std::vector<std::string> &creationOptions = {} );
 
     std::size_t dataSize() const;
 
@@ -207,6 +212,8 @@ class SIMPLERASTERS_API ProjectedSquareCellRaster : public SingleBandRaster
     ProjectedSquareCellRaster( const SingleBandRaster &other, const bool copyValues = false );
     ProjectedSquareCellRaster( const SingleBandRaster &other, const GDALDataType dataType,
                                const bool copyValues = false );
+
+    double cellSize() const { return xCellSize(); }
 
   private:
     void validate();

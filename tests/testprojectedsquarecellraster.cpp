@@ -71,6 +71,7 @@ TEST( ProjectedSquareCellRaster, ConstructFromScratch )
     EXPECT_TRUE( valid.isDataValid() );
     EXPECT_TRUE( valid.hasSquareCells() );
     EXPECT_TRUE( valid.isProjected() );
+    EXPECT_DOUBLE_EQ( valid.cellSize(), 5.0 );
 
     const std::array<double, 6> nonSquareGt = { 0.0, 5.0, 0.0, 100.0, 0.0, -10.0 };
     ProjectedSquareCellRaster nonSquare( 4, 4, nonSquareGt, projectedCrs, GDALDataType::GDT_Float32 );

@@ -223,6 +223,12 @@ void SingleBandRaster::setNoData( double value )
     mHasNoData = true;
 }
 
+void SingleBandRaster::clearNoData()
+{
+    mHasNoData = false;
+    mNoData = std::numeric_limits<double>::quiet_NaN();
+}
+
 bool SingleBandRaster::hasNoData() const { return mHasNoData; }
 
 bool SingleBandRaster::isNoData( int row, int column ) const
@@ -418,7 +424,8 @@ bool SingleBandRaster::isNoDataAt( const double x, const double y ) const
     return isNoData( row, col );
 }
 
-bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const std::string &driverName )
+bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const std::string &driverName,
+                                 const std::vector<std::string> &creationOptions )
 {
     if ( !mValid || !mData || !mDataValid || mRows <= 0 || mCols <= 0 )
     {
@@ -439,6 +446,12 @@ bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const st
     {
         mError = "GDAL driver not found: " + driverName;
         return false;
+    }
+
+    CPLStringList gdalOptions;
+    for ( const auto &option : creationOptions )
+    {
+        gdalOptions.AddString( option.c_str() );
     }
 
     auto populateDataset = [&]( GDALDataset *dataset ) -> bool
@@ -492,7 +505,8 @@ bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const st
 
     if ( CSLFetchBoolean( driver->GetMetadata(), GDAL_DCAP_CREATE, FALSE ) )
     {
-        GDALDatasetUniquePtr dataset( driver->Create( utf8Filename.c_str(), mCols, mRows, 1, mDataType, nullptr ) );
+        GDALDatasetUniquePtr dataset(
+            driver->Create( utf8Filename.c_str(), mCols, mRows, 1, mDataType, gdalOptions.List() ) );
 
         if ( !dataset )
         {
@@ -530,7 +544,7 @@ bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const st
         }
 
         GDALDatasetUniquePtr outDataset(
-            driver->CreateCopy( utf8Filename.c_str(), memDataset.get(), FALSE, nullptr, nullptr, nullptr ) );
+            driver->CreateCopy( utf8Filename.c_str(), memDataset.get(), FALSE, gdalOptions.List(), nullptr, nullptr ) );
 
         if ( !outDataset )
         {
