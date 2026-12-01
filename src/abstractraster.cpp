@@ -10,6 +10,11 @@ int AbstractRaster::ySize() const { return mRows; }
 
 std::size_t AbstractRaster::cellsInBand() const
 {
+    if ( mRows <= 0 || mCols <= 0 )
+    {
+        return 0;
+    }
+
     return static_cast<std::size_t>( mRows ) * static_cast<std::size_t>( mCols );
 }
 
