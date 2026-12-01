@@ -250,10 +250,22 @@ TEST( SingleBandRaster, EmptyRaster )
 {
     SingleBandRaster r = SingleBandRaster();
     EXPECT_FALSE( r.isValid() );
+    EXPECT_FALSE( r.isDataValid() );
+    EXPECT_EQ( r.xSize(), 0 );
+    EXPECT_EQ( r.ySize(), 0 );
+    EXPECT_EQ( r.cells(), 0U );
+    EXPECT_EQ( r.dataSize(), 0U );
     EXPECT_DOUBLE_EQ( r.xCellSize(), 1.0 );
     EXPECT_DOUBLE_EQ( r.yCellSize(), 1.0 );
     EXPECT_EQ( r.gdalDataType(), GDALDataType::GDT_Unknown );
     EXPECT_TRUE( std::isnan( r.value( 0, 0 ) ) );
+    EXPECT_FALSE( r.isInside( OGRPoint( 0.0, 0.0 ) ) );
+    EXPECT_TRUE( r.boundingBox().IsEmpty() );
+
+    SingleBandRaster rCopy = SingleBandRaster( r, false );
+    EXPECT_FALSE( rCopy.isValid() );
+    EXPECT_FALSE( rCopy.isDataValid() );
+    EXPECT_EQ( rCopy.cells(), 0U );
 }
 
 TEST( SingleBandRaster, MoveSemantics )
@@ -458,6 +470,20 @@ TEST( SingleBandRaster, SaveFileValidationAndCreateCopy )
 
     std::filesystem::remove( pngPath );
     std::filesystem::remove( pngPath.string() + ".aux.xml" );
+}
+
+TEST( SingleBandRaster, SameValuesRequiresValidAndSameDimensions )
+{
+    SingleBandRaster empty1;
+    SingleBandRaster empty2;
+    EXPECT_FALSE( empty1.sameValues( empty2 ) );
+
+    SingleBandRaster r( TEST_DATA_DSM );
+    SingleBandRaster rDifferentSize( TEST_DATA_DSM_NON_RECTANGULAR );
+    EXPECT_FALSE( r.sameValues( rDifferentSize ) );
+    EXPECT_FALSE( rDifferentSize.sameValues( r ) );
+    EXPECT_FALSE( empty1.sameValues( r ) );
+    EXPECT_FALSE( r.sameValues( empty1 ) );
 }
 
 int main( int argc, char **argv )
