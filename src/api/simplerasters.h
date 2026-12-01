@@ -152,6 +152,11 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
     double value( const int row, const int column ) const;
     double value( const std::size_t index ) const;
 
+    std::optional<double> tryValue( double row, double column ) const;
+    std::optional<double> tryValue( int row, int column ) const;
+    std::optional<double> tryValue( std::size_t index ) const;
+
+    std::optional<double> tryValueAt( double x, double y ) const;
     double valueAt( const double x, const double y ) const;
     bool isNoDataAt( const double x, const double y ) const;
 

@@ -369,6 +369,48 @@ double SingleBandRaster::valueAt( const double x, const double y ) const
     return value( row, col );
 }
 
+std::optional<double> SingleBandRaster::tryValue( const std::size_t index ) const
+{
+    if ( !mData || !mDataValid || index >= cells() )
+    {
+        return std::nullopt;
+    }
+
+    const double val = mData[index];
+    if ( std::isnan( val ) || ( mHasNoData && simplerasters::compareValues( val, mNoData ) ) )
+    {
+        return std::nullopt;
+    }
+
+    return val;
+}
+
+std::optional<double> SingleBandRaster::tryValue( const int row, const int column ) const
+{
+    if ( row < 0 || row >= mRows || column < 0 || column >= mCols )
+    {
+        return std::nullopt;
+    }
+
+    return tryValue( toIndex( row, column ) );
+}
+
+std::optional<double> SingleBandRaster::tryValue( const double row, const double column ) const
+{
+    if ( std::isnan( row ) || std::isnan( column ) )
+    {
+        return std::nullopt;
+    }
+
+    return tryValue( static_cast<int>( std::floor( row ) ), static_cast<int>( std::floor( column ) ) );
+}
+
+std::optional<double> SingleBandRaster::tryValueAt( const double x, const double y ) const
+{
+    const auto [row, col] = transformCoordinatesToRaster( x, y );
+    return tryValue( row, col );
+}
+
 bool SingleBandRaster::isNoDataAt( const double x, const double y ) const
 {
     double row, col;

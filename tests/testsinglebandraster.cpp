@@ -543,6 +543,47 @@ TEST( SingleBandRaster, FilesystemPathSupport )
     std::filesystem::remove( outputPath );
 }
 
+TEST_F( SingleBandRasterTest, TryValue )
+{
+    // Valid cell by int, double, index, and world coordinates
+    const auto vInt = r.tryValue( 0, 0 );
+    ASSERT_TRUE( vInt.has_value() );
+    EXPECT_DOUBLE_EQ( *vInt, 1010.5443115234375 );
+
+    const auto vDouble = r.tryValue( 0.5, 0.5 );
+    ASSERT_TRUE( vDouble.has_value() );
+    EXPECT_DOUBLE_EQ( *vDouble, *vInt );
+
+    const auto vIdx = r.tryValue( static_cast<std::size_t>( 0 ) );
+    ASSERT_TRUE( vIdx.has_value() );
+    EXPECT_DOUBLE_EQ( *vIdx, *vInt );
+
+    const auto vWorld = r.tryValueAt( -336531.4064, -1189032.2883 );
+    ASSERT_TRUE( vWorld.has_value() );
+    EXPECT_DOUBLE_EQ( *vWorld, *vInt );
+
+    // NoData cell returns std::nullopt
+    EXPECT_FALSE( r.tryValue( 174, 222 ).has_value() );
+    EXPECT_FALSE( r.tryValueAt( -336308.7447, -1189206.9638 ).has_value() );
+
+    // Out-of-bounds returns std::nullopt
+    EXPECT_FALSE( r.tryValue( -1, 0 ).has_value() );
+    EXPECT_FALSE( r.tryValue( -0.25, 0.0 ).has_value() );
+    EXPECT_FALSE( r.tryValue( r.cells() ).has_value() );
+    EXPECT_FALSE( r.tryValueAt( -336580.82, -1189006.49 ).has_value() );
+    EXPECT_DOUBLE_EQ( r.tryValue( -1, 0 ).value_or( -1.0 ), -1.0 );
+
+    // Invalid/empty raster returns std::nullopt
+    SingleBandRaster empty;
+    EXPECT_FALSE( empty.tryValue( 0, 0 ).has_value() );
+    EXPECT_FALSE( empty.tryValue( static_cast<std::size_t>( 0 ) ).has_value() );
+
+    // Raster without NoData value returns value for valid cells, nullopt out-of-bounds
+    SingleBandRaster noNoData( TEST_DATA_DSM_NO_NODATA );
+    EXPECT_TRUE( noNoData.tryValue( 0, 0 ).has_value() );
+    EXPECT_FALSE( noNoData.tryValue( -1, 0 ).has_value() );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );
