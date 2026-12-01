@@ -60,6 +60,7 @@ class SIMPLERASTERS_API AbstractRaster
     void transformCoordinatesToRaster( const std::shared_ptr<OGRPoint> &p, double &row, double &col ) const;
     void transformCoordinatesToWorld( const std::shared_ptr<OGRPoint> &p, double &x, double &y ) const;
 
+    bool isInside( double x, double y ) const;
     bool isInside( const std::shared_ptr<OGRPoint> &p ) const;
     bool isInside( const OGRPoint &p ) const;
 
@@ -127,6 +128,7 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
     double value( const std::size_t index ) const;
 
     double valueAt( const double x, const double y ) const;
+    bool isNoDataAt( const double x, const double y ) const;
 
     bool isNoData( const double row, const double column ) const;
     bool isNoData( const int row, const int column ) const;
@@ -140,6 +142,7 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
 
     void writeValue( const int row, const int column, const double value );
     void writeValue( const std::size_t index, const double value );
+    void writeValueAt( const double x, const double y, const double value );
 
     void prefillValues( const double value );
 

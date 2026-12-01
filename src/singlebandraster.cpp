@@ -299,8 +299,25 @@ void SingleBandRaster::writeValue( const std::size_t index, const double value )
     mData[index] = convertValueForDataType( value, mDataType );
 }
 
+void SingleBandRaster::writeValueAt( const double x, const double y, const double value )
+{
+    double row, col;
+    transformCoordinatesToRaster( x, y, row, col );
+    if ( std::isnan( row ) || std::isnan( col ) )
+    {
+        return;
+    }
+
+    writeValue( static_cast<int>( std::floor( row ) ), static_cast<int>( std::floor( col ) ), value );
+}
+
 bool SingleBandRaster::isNoData( double row, double column ) const
 {
+    if ( std::isnan( row ) || std::isnan( column ) )
+    {
+        return true;
+    }
+
     // floor instead of cast, so that coordinates just outside the raster
     // (e.g. row -0.5) do not truncate towards zero into the edge cells
     return isNoData( static_cast<int>( std::floor( row ) ), static_cast<int>( std::floor( column ) ) );
@@ -308,6 +325,11 @@ bool SingleBandRaster::isNoData( double row, double column ) const
 
 double SingleBandRaster::value( double row, double column ) const
 {
+    if ( std::isnan( row ) || std::isnan( column ) )
+    {
+        return mNoData;
+    }
+
     return value( static_cast<int>( std::floor( row ) ), static_cast<int>( std::floor( column ) ) );
 }
 
@@ -345,6 +367,13 @@ double SingleBandRaster::valueAt( const double x, const double y ) const
     double row, col;
     transformCoordinatesToRaster( x, y, row, col );
     return value( row, col );
+}
+
+bool SingleBandRaster::isNoDataAt( const double x, const double y ) const
+{
+    double row, col;
+    transformCoordinatesToRaster( x, y, row, col );
+    return isNoData( row, col );
 }
 
 bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const std::string &driverName )

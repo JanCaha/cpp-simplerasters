@@ -114,7 +114,7 @@ void AbstractRaster::bBoxCoordinates( double &minX, double &maxX, double &minY, 
     maxY = maxYVal;
 }
 
-bool AbstractRaster::isInside( const OGRPoint &p ) const
+bool AbstractRaster::isInside( const double x, const double y ) const
 {
     if ( mRows <= 0 || mCols <= 0 )
     {
@@ -123,7 +123,7 @@ bool AbstractRaster::isInside( const OGRPoint &p ) const
 
     double row = 0.0;
     double col = 0.0;
-    transformCoordinatesToRaster( p.getX(), p.getY(), row, col );
+    transformCoordinatesToRaster( x, y, row, col );
 
     if ( std::isnan( row ) || std::isnan( col ) )
     {
@@ -132,6 +132,8 @@ bool AbstractRaster::isInside( const OGRPoint &p ) const
 
     return row >= 0.0 && row < static_cast<double>( mRows ) && col >= 0.0 && col < static_cast<double>( mCols );
 }
+
+bool AbstractRaster::isInside( const OGRPoint &p ) const { return isInside( p.getX(), p.getY() ); }
 
 OGRPolygon AbstractRaster::boundingBox() const
 {
