@@ -168,7 +168,14 @@ TEST_F( SingleBandRasterTest, Value )
     EXPECT_DOUBLE_EQ( r.valueAt( -336341.28, -1189193.62 ), 987.62017822265625 );
 }
 
-TEST_F( SingleBandRasterTest, PrefillValues ) { r.prefillValues( -1 ); }
+TEST_F( SingleBandRasterTest, PrefillValues )
+{
+    r.prefillValues( -1 );
+    for ( const double v : r.data() )
+    {
+        EXPECT_DOUBLE_EQ( v, -1.0 );
+    }
+}
 
 TEST_F( SingleBandRasterTest, SaveFile ) { r.saveFile( "/tmp/a.tif" ); }
 

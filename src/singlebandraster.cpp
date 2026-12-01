@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -272,10 +273,8 @@ void SingleBandRaster::prefillValues( const double value )
 {
     if ( mData )
     {
-        for ( size_t i = 0; i < cells(); i++ )
-        {
-            writeValue( i, value );
-        }
+        const double converted = convertValueForDataType( value, mDataType );
+        std::fill_n( mData.get(), cells(), converted );
     }
 }
 
@@ -590,15 +589,22 @@ SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const GDALDat
             return;
         }
 
-        for ( size_t i = 0; i < cells(); i++ )
+        if ( mDataType == other.mDataType )
         {
-            if ( mHasNoData && simplerasters::compareValues( other.mData[i], other.mNoData ) )
+            std::copy_n( other.mData.get(), cells(), mData.get() );
+        }
+        else
+        {
+            for ( std::size_t i = 0; i < cells(); i++ )
             {
-                mData[i] = mNoData;
-            }
-            else
-            {
-                mData[i] = convertValueForDataType( other.mData[i], mDataType );
+                if ( mHasNoData && simplerasters::compareValues( other.mData[i], other.mNoData ) )
+                {
+                    mData[i] = mNoData;
+                }
+                else
+                {
+                    mData[i] = convertValueForDataType( other.mData[i], mDataType );
+                }
             }
         }
 
