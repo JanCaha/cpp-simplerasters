@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "api/simplerasters.h"
+#include "helpers.h"
 
 SingleBandRaster::SingleBandRaster( SingleBandRaster &&other ) noexcept
     : AbstractRaster( std::move( other ) ), mDataType( other.mDataType ), mNoData( other.mNoData ),
