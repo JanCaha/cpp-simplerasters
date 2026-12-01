@@ -1,10 +1,6 @@
 #pragma once
 
-#include <cmath>
 #include <filesystem>
-#include <iostream>
-#include <limits>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -14,11 +10,9 @@
 // registers GDAL drivers once per process
 void registerGDAL();
 
-std::vector<std::string> metadata( GDALMajorObject *object );
+std::string metadataValue( GDALMajorObject *object, const std::string &key );
 
-std::string metadataValue( GDALMajorObject *object, const std::string key );
-
-bool metadataEquals( GDALMajorObject *object, const std::string key, std::string expectedValue );
+bool metadataEquals( GDALMajorObject *object, const std::string &key, const std::string &expectedValue );
 
 std::vector<std::string> splitBy( const std::string &input, const char split );
 

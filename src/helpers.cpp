@@ -1,9 +1,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <iostream>
 #include <mutex>
-#include <regex>
 #include <sstream>
 
 #include "api/simplerasters.h"
@@ -16,48 +14,23 @@ void registerGDAL()
     std::call_once( gdalInitFlag, []() { GDALAllRegister(); } );
 }
 
-std::vector<std::string> metadata( GDALMajorObject *object )
+std::string metadataValue( GDALMajorObject *object, const std::string &key )
 {
-    CSLConstList metadata = object->GetMetadata();
-    std::vector<std::string> strings;
-
-    if ( metadata )
+    if ( !object )
     {
-        while ( *metadata )
-        {
-            strings.emplace_back( *metadata );
-            metadata++;
-        }
+        return {};
     }
 
-    return strings;
+    const char *value = object->GetMetadataItem( key.c_str() );
+    return value ? std::string( value ) : std::string();
 }
 
-std::string metadataValue( GDALMajorObject *object, const std::string key )
+bool metadataEquals( GDALMajorObject *object, const std::string &key, const std::string &expectedValue )
 {
-    const std::string prefix = key + "=";
-    std::vector<std::string> strings = metadata( object );
+    const std::string realValue = metadataValue( object, key );
 
-    for ( auto const &str : strings )
-    {
-        if ( str.rfind( prefix, 0 ) == 0 )
-        {
-            return str.substr( prefix.length() );
-        }
-    }
-    return std::string();
-}
-
-bool metadataEquals( GDALMajorObject *object, const std::string key, std::string expectedValue )
-{
-    std::string realValue = metadataValue( object, key );
-    std::transform( realValue.begin(), realValue.end(), realValue.begin(),
-                    []( unsigned char c ) { return static_cast<char>( std::tolower( c ) ); } );
-
-    std::transform( expectedValue.begin(), expectedValue.end(), expectedValue.begin(),
-                    []( unsigned char c ) { return static_cast<char>( std::tolower( c ) ); } );
-
-    return realValue == expectedValue;
+    return std::ranges::equal( realValue, expectedValue, []( unsigned char a, unsigned char b )
+                               { return std::tolower( a ) == std::tolower( b ); } );
 }
 
 std::vector<std::string> splitBy( const std::string &input, const char split )
@@ -69,7 +42,10 @@ std::vector<std::string> splitBy( const std::string &input, const char split )
 
     while ( std::getline( f, s, split ) )
     {
-        strings.push_back( s );
+        if ( !s.empty() )
+        {
+            strings.push_back( s );
+        }
     }
 
     return strings;
@@ -77,24 +53,32 @@ std::vector<std::string> splitBy( const std::string &input, const char split )
 
 std::string fileFilter( GDALMajorObject *object )
 {
-    std::string name = metadataValue( object, GDAL_DMD_LONGNAME );
-
-    std::regex name_part( "\\(.+\\)" );
-
-    name = std::regex_replace( name, name_part, "" );
-    name = std::regex_replace( name, std::regex( "\\s+$" ), "" );
-
-    std::string extensions = metadataValue( object, GDAL_DMD_EXTENSIONS );
-
-    std::vector<std::string> exts = splitBy( extensions, ' ' );
+    const std::string extensions = metadataValue( object, GDAL_DMD_EXTENSIONS );
+    const std::vector<std::string> exts = splitBy( extensions, ' ' );
 
     if ( exts.empty() )
     {
         return "";
     }
 
+    std::string name = metadataValue( object, GDAL_DMD_LONGNAME );
+    const std::size_t openParen = name.find( '(' );
+    if ( openParen != std::string::npos )
+    {
+        const std::size_t closeParen = name.rfind( ')' );
+        if ( closeParen != std::string::npos && closeParen > openParen )
+        {
+            name.erase( openParen, closeParen - openParen + 1 );
+        }
+    }
+
+    while ( !name.empty() && std::isspace( static_cast<unsigned char>( name.back() ) ) )
+    {
+        name.pop_back();
+    }
+
     std::string res = name + " (";
-    for ( size_t i = 0; i < exts.size(); i++ )
+    for ( std::size_t i = 0; i < exts.size(); i++ )
     {
         if ( i != 0 )
         {
