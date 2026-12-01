@@ -1,4 +1,5 @@
 #include <cmath>
+#include <filesystem>
 #include <utility>
 
 #include <gmock/gmock.h>
@@ -426,6 +427,37 @@ TEST( SingleBandRaster, IntegerRetypeNoNoDataAndClamping )
     EXPECT_DOUBLE_EQ( byteRaster.value( 0, 0 ), 255.0 );
     byteRaster.writeValue( 0, 0, 42.6 );
     EXPECT_DOUBLE_EQ( byteRaster.value( 0, 0 ), 43.0 );
+}
+
+TEST( SingleBandRaster, SaveFileValidationAndCreateCopy )
+{
+    const auto tempDir = std::filesystem::temp_directory_path();
+    const auto invalidPath = tempDir / "simplerasters_should_not_exist.tif";
+    std::filesystem::remove( invalidPath );
+
+    SingleBandRaster invalid;
+    EXPECT_FALSE( invalid.saveFile( invalidPath.string() ) );
+    EXPECT_FALSE( invalid.error().empty() );
+    EXPECT_FALSE( std::filesystem::exists( invalidPath ) );
+
+    SingleBandRaster byteRaster( TEST_DATA_DSM_BYTE );
+    ASSERT_TRUE( byteRaster.isValid() );
+
+    EXPECT_FALSE( byteRaster.saveFile( invalidPath.string(), "NonExistentDriver" ) );
+    EXPECT_FALSE( byteRaster.error().empty() );
+
+    // PNG only supports CreateCopy (not Create)
+    const auto pngPath = tempDir / "simplerasters_createcopy_test.png";
+    std::filesystem::remove( pngPath );
+    EXPECT_TRUE( byteRaster.saveFile( pngPath.string(), "PNG" ) ) << byteRaster.error();
+    EXPECT_TRUE( std::filesystem::exists( pngPath ) );
+
+    SingleBandRaster reloaded( pngPath.string() );
+    ASSERT_TRUE( reloaded.isValid() );
+    EXPECT_TRUE( byteRaster.sameValues( reloaded ) );
+
+    std::filesystem::remove( pngPath );
+    std::filesystem::remove( pngPath.string() + ".aux.xml" );
 }
 
 int main( int argc, char **argv )

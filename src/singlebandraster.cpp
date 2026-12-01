@@ -266,53 +266,127 @@ double SingleBandRaster::valueAt( const double x, const double y ) const
 
 bool SingleBandRaster::saveFile( const std::string &filename, const std::string &driverName )
 {
+    if ( !mValid || !mData || !mDataValid || mRows <= 0 || mCols <= 0 )
+    {
+        mError = "Cannot save invalid raster.";
+        return false;
+    }
+
+    setUpGDAL();
+
+    CPLErrorHandlerPusher errorHandler( CPLQuietErrorHandler );
+    CPLErrorReset();
 
     GDALDriver *driver = GDALDriver::FromHandle( GDALGetDriverByName( driverName.c_str() ) );
 
     if ( !driver )
     {
+        mError = "GDAL driver not found: " + driverName;
         return false;
     }
 
-    std::unique_ptr<GDALDataset> dataset =
-        std::unique_ptr<GDALDataset>( driver->Create( filename.c_str(), mCols, mRows, 1, mDataType, nullptr ) );
-
-    if ( !dataset )
+    auto populateDataset = [&]( GDALDataset *dataset ) -> bool
     {
-        return false;
+        if ( !mCrs.IsEmpty() )
+        {
+            dataset->SetSpatialRef( &mCrs );
+        }
+        dataset->SetGeoTransform( mGeoTransform.data() );
+
+        GDALRasterBand *band = dataset->GetRasterBand( 1 );
+        if ( !band )
+        {
+            storeLastErrorMessage();
+            return false;
+        }
+
+        if ( mHasNoData )
+        {
+            band->SetNoDataValue( mNoData );
+        }
+
+        // buffer type is GDT_Float64 because mData stores doubles, GDAL converts
+        // to the band data type (mDataType) while writing
+        CPLErr ret = band->RasterIO( GDALRWFlag::GF_Write, 0, 0, mCols, mRows, mData.get(), mCols, mRows,
+                                     GDALDataType::GDT_Float64, 0, 0 );
+
+        if ( ret != CPLErr::CE_None )
+        {
+            storeLastErrorMessage();
+            return false;
+        }
+
+        return true;
+    };
+
+    auto closeDataset = [&]( GDALDatasetUniquePtr &dataset ) -> bool
+    {
+        CPLErr closeRet = GDALClose( dataset.release() );
+        if ( closeRet != CPLErr::CE_None )
+        {
+            storeLastErrorMessage();
+            if ( mError.empty() )
+            {
+                mError = "Failed to close output dataset.";
+            }
+            return false;
+        }
+        return true;
+    };
+
+    if ( CSLFetchBoolean( driver->GetMetadata(), GDAL_DCAP_CREATE, FALSE ) )
+    {
+        GDALDatasetUniquePtr dataset( driver->Create( filename.c_str(), mCols, mRows, 1, mDataType, nullptr ) );
+
+        if ( !dataset )
+        {
+            storeLastErrorMessage();
+            return false;
+        }
+
+        if ( !populateDataset( dataset.get() ) )
+        {
+            return false;
+        }
+
+        return closeDataset( dataset );
     }
 
-    if ( !mData || !mDataValid )
+    if ( CSLFetchBoolean( driver->GetMetadata(), GDAL_DCAP_CREATECOPY, FALSE ) )
     {
-        return false;
+        GDALDriver *memDriver = GDALDriver::FromHandle( GDALGetDriverByName( "MEM" ) );
+        if ( !memDriver )
+        {
+            mError = "GDAL MEM driver not available.";
+            return false;
+        }
+
+        GDALDatasetUniquePtr memDataset( memDriver->Create( "", mCols, mRows, 1, mDataType, nullptr ) );
+        if ( !memDataset )
+        {
+            storeLastErrorMessage();
+            return false;
+        }
+
+        if ( !populateDataset( memDataset.get() ) )
+        {
+            return false;
+        }
+
+        GDALDatasetUniquePtr outDataset(
+            driver->CreateCopy( filename.c_str(), memDataset.get(), FALSE, nullptr, nullptr, nullptr ) );
+
+        if ( !outDataset )
+        {
+            storeLastErrorMessage();
+            return false;
+        }
+
+        return closeDataset( outDataset );
     }
 
-    dataset->SetSpatialRef( &mCrs );
-    dataset->SetGeoTransform( mGeoTransform.data() );
-
-    GDALRasterBand *band = dataset->GetRasterBand( 1 );
-
-    if ( !band )
-    {
-        return false;
-    }
-
-    if ( mHasNoData )
-    {
-        band->SetNoDataValue( mNoData );
-    }
-
-    // buffer type is GDT_Float64 because mData stores doubles, GDAL converts
-    // to the band data type (mDataType) while writing
-    CPLErr ret = band->RasterIO( GDALRWFlag::GF_Write, 0, 0, mCols, mRows, mData.get(), mCols, mRows,
-                                 GDALDataType::GDT_Float64, 0, 0 );
-
-    if ( ret != CPLErr::CE_None )
-    {
-        return false;
-    }
-
-    return true;
+    mError = "GDAL driver does not support creating files: " + driverName;
+    return false;
 }
 
 SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const GDALDataType dataType, const bool copyValues )
