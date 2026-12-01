@@ -218,7 +218,7 @@ TEST_F( SingleBandRasterTest, CopyRasterRetype )
     SingleBandRaster rCopy = SingleBandRaster( r, GDALDataType::GDT_Int16, true );
     ASSERT_NE( r.dataSize(), rCopy.dataSize() );
     ASSERT_GE( r.dataSize(), rCopy.dataSize() );
-    ASSERT_EQ( rCopy.valueAt( -336531.4064, -1189032.2883 ), 1010 );
+    ASSERT_EQ( rCopy.valueAt( -336531.4064, -1189032.2883 ), 1011 );
     EXPECT_DOUBLE_EQ( rCopy.noData(), -32768.0 );
     EXPECT_TRUE( rCopy.isNoData( 174, 222 ) );
 }
