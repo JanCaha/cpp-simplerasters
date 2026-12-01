@@ -13,12 +13,7 @@ void registerGDAL()
 {
     static std::once_flag gdalInitFlag;
 
-    std::call_once( gdalInitFlag,
-                    []()
-                    {
-                        GDALAllRegister();
-                        CPLPushErrorHandler( CPLQuietErrorHandler );
-                    } );
+    std::call_once( gdalInitFlag, []() { GDALAllRegister(); } );
 }
 
 std::vector<std::string> metadata( GDALMajorObject *object )

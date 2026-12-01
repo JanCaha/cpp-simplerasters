@@ -10,8 +10,7 @@
 #include "gdal.h"
 #include "gdal_priv.h"
 
-// registers GDAL drivers and sets up quiet error handling, guarded so that
-// the initialization runs only once per process
+// registers GDAL drivers once per process
 void registerGDAL();
 
 std::vector<std::string> metadata( GDALMajorObject *object );

@@ -32,6 +32,9 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
 
     setUpGDAL();
 
+    CPLErrorHandlerPusher errorHandler( CPLQuietErrorHandler );
+    CPLErrorReset();
+
     GDALDatasetUniquePtr dataset =
         GDALDatasetUniquePtr( GDALDataset::FromHandle( GDALOpen( path.c_str(), GA_ReadOnly ) ) );
 
