@@ -164,7 +164,7 @@ bool SingleBandRaster::isNoData( std::size_t index ) const
 
 double SingleBandRaster::value( int row, int column ) const
 {
-    if ( row < 0 || mRows - 1 < row || column < 0 || mCols - 1 < column )
+    if ( row < 0 || row >= mRows || column < 0 || column >= mCols )
     {
         return mNoData;
     }
