@@ -153,6 +153,57 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
     mDataValid = true;
 }
 
+SingleBandRaster::SingleBandRaster( const int rows, const int cols, const std::array<double, 6> &geoTransform,
+                                    const OGRSpatialReference &crs, const GDALDataType dataType,
+                                    const std::optional<double> noData )
+{
+    mValid = false;
+    mDataValid = false;
+
+    if ( rows <= 0 || cols <= 0 )
+    {
+        mError = "Raster has invalid dimensions.";
+        return;
+    }
+
+    if ( dataType == GDALDataType::GDT_Unknown )
+    {
+        mError = "Invalid raster data type.";
+        return;
+    }
+
+    mRows = rows;
+    mCols = cols;
+    mGeoTransform = geoTransform;
+    mCrs = crs;
+    mDataType = dataType;
+
+    if ( noData.has_value() )
+    {
+        mHasNoData = true;
+        mNoData = convertValueForDataType( *noData, mDataType );
+    }
+    else
+    {
+        mHasNoData = false;
+        mNoData = std::numeric_limits<double>::quiet_NaN();
+    }
+
+    prepareDataArray();
+
+    if ( mHasNoData || GDALDataTypeIsFloating( mDataType ) )
+    {
+        prefillValues( mNoData );
+    }
+    else
+    {
+        prefillValues( 0.0 );
+    }
+
+    mValid = true;
+    mDataValid = true;
+}
+
 bool SingleBandRaster::isDataValid() const { return mDataValid; }
 
 void SingleBandRaster::prepareDataArray() { mData = std::make_unique<double[]>( cells() ); }

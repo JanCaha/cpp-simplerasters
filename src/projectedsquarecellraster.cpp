@@ -11,6 +11,19 @@ ProjectedSquareCellRaster::ProjectedSquareCellRaster( const std::string &path, G
     validate();
 }
 
+ProjectedSquareCellRaster::ProjectedSquareCellRaster( const int rows, const int cols,
+                                                      const std::array<double, 6> &geoTransform,
+                                                      const OGRSpatialReference &crs, const GDALDataType dataType,
+                                                      const std::optional<double> noData )
+    : SingleBandRaster( rows, cols, geoTransform, crs, dataType, noData )
+{
+    if ( !isValid() )
+    {
+        return;
+    }
+    validate();
+}
+
 void ProjectedSquareCellRaster::validate()
 {
     const bool hadValidData = mDataValid;

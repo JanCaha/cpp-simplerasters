@@ -486,6 +486,56 @@ TEST( SingleBandRaster, SameValuesRequiresValidAndSameDimensions )
     EXPECT_FALSE( r.sameValues( empty1 ) );
 }
 
+TEST( SingleBandRaster, ConstructFromScratch )
+{
+    OGRSpatialReference crs;
+    crs.importFromEPSG( 5514 );
+    const std::array<double, 6> gt = { 100.0, 2.0, 0.0, 200.0, 0.0, -2.0 };
+
+    SingleBandRaster r( 5, 10, gt, crs, GDALDataType::GDT_Float32, -9999.0 );
+    ASSERT_TRUE( r.isValid() );
+    ASSERT_TRUE( r.isDataValid() );
+    EXPECT_EQ( r.height(), 5 );
+    EXPECT_EQ( r.width(), 10 );
+    EXPECT_EQ( r.cells(), 50U );
+    EXPECT_EQ( r.gdalDataType(), GDALDataType::GDT_Float32 );
+    EXPECT_TRUE( r.hasNoData() );
+    EXPECT_DOUBLE_EQ( r.noData(), -9999.0 );
+    EXPECT_TRUE( r.isNoData( 0, 0 ) );
+    EXPECT_TRUE( r.isProjected() );
+
+    r.writeValue( 2, 3, 42.5 );
+    EXPECT_DOUBLE_EQ( r.value( 2, 3 ), 42.5 );
+
+    const auto path = std::filesystem::temp_directory_path() / "simplerasters_from_scratch.tif";
+    std::filesystem::remove( path );
+    ASSERT_TRUE( r.saveFile( path.string() ) );
+
+    SingleBandRaster reloaded( path.string() );
+    ASSERT_TRUE( reloaded.isValid() );
+    EXPECT_TRUE( r.sameDimensions( reloaded ) );
+    EXPECT_TRUE( r.sameGeotransform( reloaded ) );
+    EXPECT_TRUE( r.sameCrs( reloaded ) );
+    EXPECT_TRUE( r.sameDataType( reloaded ) );
+    EXPECT_TRUE( r.sameValues( reloaded ) );
+    std::filesystem::remove( path );
+
+    // Without nodata value on an integer raster -> prefilled with 0.0
+    SingleBandRaster intRaster( 3, 4, gt, crs, GDALDataType::GDT_Int16 );
+    ASSERT_TRUE( intRaster.isValid() );
+    EXPECT_FALSE( intRaster.hasNoData() );
+    EXPECT_DOUBLE_EQ( intRaster.value( 0, 0 ), 0.0 );
+
+    // Invalid dimensions or unknown data type
+    SingleBandRaster badDims( 0, 5, gt, crs, GDALDataType::GDT_Float32 );
+    EXPECT_FALSE( badDims.isValid() );
+    EXPECT_FALSE( badDims.error().empty() );
+
+    SingleBandRaster badType( 5, 5, gt, crs, GDALDataType::GDT_Unknown );
+    EXPECT_FALSE( badType.isValid() );
+    EXPECT_FALSE( badType.error().empty() );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );

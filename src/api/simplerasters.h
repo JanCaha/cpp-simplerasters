@@ -8,6 +8,7 @@ Copyright (C) 2023 Jan Caha
 #include <array>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -105,6 +106,8 @@ class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
     SingleBandRaster() {};
     SingleBandRaster( const std::string &path, const GDALDataType dataType = GDALDataType::GDT_Unknown,
                       const size_t bandNumber = 1 );
+    SingleBandRaster( int rows, int cols, const std::array<double, 6> &geoTransform, const OGRSpatialReference &crs,
+                      GDALDataType dataType, std::optional<double> noData = std::nullopt );
     SingleBandRaster( const SingleBandRaster &other, const bool copyValues );
     SingleBandRaster( const SingleBandRaster &other, const GDALDataType dataType, const bool copyValues = false );
 
@@ -164,6 +167,9 @@ class SIMPLERASTERS_API ProjectedSquareCellRaster : public SingleBandRaster
   public:
     ProjectedSquareCellRaster( const std::string &path, GDALDataType dataType = GDALDataType::GDT_Unknown,
                                const size_t bandNumber = 1 );
+    ProjectedSquareCellRaster( int rows, int cols, const std::array<double, 6> &geoTransform,
+                               const OGRSpatialReference &crs, GDALDataType dataType,
+                               std::optional<double> noData = std::nullopt );
     ProjectedSquareCellRaster( const SingleBandRaster &other, const bool copyValues = false );
     ProjectedSquareCellRaster( const SingleBandRaster &other, const GDALDataType dataType,
                                const bool copyValues = false );

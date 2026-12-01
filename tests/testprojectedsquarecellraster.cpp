@@ -60,6 +60,30 @@ TEST( ProjectedSquareCellRaster, Type )
     }
 }
 
+TEST( ProjectedSquareCellRaster, ConstructFromScratch )
+{
+    OGRSpatialReference projectedCrs;
+    projectedCrs.importFromEPSG( 5514 );
+    const std::array<double, 6> squareGt = { 0.0, 5.0, 0.0, 100.0, 0.0, -5.0 };
+
+    ProjectedSquareCellRaster valid( 4, 4, squareGt, projectedCrs, GDALDataType::GDT_Float32, -9999.0 );
+    EXPECT_TRUE( valid.isValid() );
+    EXPECT_TRUE( valid.isDataValid() );
+    EXPECT_TRUE( valid.hasSquareCells() );
+    EXPECT_TRUE( valid.isProjected() );
+
+    const std::array<double, 6> nonSquareGt = { 0.0, 5.0, 0.0, 100.0, 0.0, -10.0 };
+    ProjectedSquareCellRaster nonSquare( 4, 4, nonSquareGt, projectedCrs, GDALDataType::GDT_Float32 );
+    EXPECT_FALSE( nonSquare.isValid() );
+    EXPECT_THAT( nonSquare.error(), HasSubstr( "Non square cells not allowed" ) );
+
+    OGRSpatialReference geoCrs;
+    geoCrs.importFromEPSG( 4326 );
+    ProjectedSquareCellRaster notProjected( 4, 4, squareGt, geoCrs, GDALDataType::GDT_Float32 );
+    EXPECT_FALSE( notProjected.isValid() );
+    EXPECT_THAT( notProjected.error(), HasSubstr( "Raster is not projected" ) );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );
