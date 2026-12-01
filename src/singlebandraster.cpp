@@ -1,7 +1,9 @@
 #include <cmath>
+#include <limits>
 #include <utility>
 
 #include "api/simplerasters.h"
+#include "helpers.h"
 
 SingleBandRaster::SingleBandRaster( SingleBandRaster &&other ) noexcept
     : AbstractRaster( std::move( other ) ), mDataType( other.mDataType ), mNoData( other.mNoData ),
@@ -86,9 +88,10 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
     }
 
     int noDataSet = 0;
-    const double noDataValue = band->GetNoDataValue( &noDataSet );
+    const double sourceNoData = band->GetNoDataValue( &noDataSet );
     mHasNoData = noDataSet != 0;
-    mNoData = mHasNoData ? noDataValue : std::numeric_limits<double>::quiet_NaN();
+    mNoData =
+        mHasNoData ? convertValueForDataType( sourceNoData, mDataType ) : std::numeric_limits<double>::quiet_NaN();
 
     prepareDataArray();
 
@@ -101,11 +104,19 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
         return;
     }
 
-    if ( !GDALDataTypeIsFloating( mDataType ) )
+    if ( !GDALDataTypeIsFloating( mDataType ) ||
+         ( mHasNoData && !simplerasters::compareValues( sourceNoData, mNoData ) ) )
     {
         for ( std::size_t i = 0; i < cells(); i++ )
         {
-            mData[i] = std::round( mData[i] );
+            if ( mHasNoData && simplerasters::compareValues( mData[i], sourceNoData ) )
+            {
+                mData[i] = mNoData;
+            }
+            else
+            {
+                mData[i] = convertValueForDataType( mData[i], mDataType );
+            }
         }
     }
 
@@ -202,16 +213,7 @@ void SingleBandRaster::writeValue( const std::size_t index, const double value )
         return;
     }
 
-    if ( GDALDataTypeIsFloating( mDataType ) )
-    {
-        mData[index] = value;
-    }
-    else
-    {
-        // integer rasters store whole numbers, truncation matches the
-        // previous behaviour of casting to the integer type
-        mData[index] = std::trunc( value );
-    }
+    mData[index] = convertValueForDataType( value, mDataType );
 }
 
 bool SingleBandRaster::isNoData( double row, double column ) const
@@ -319,12 +321,13 @@ SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const GDALDat
     mCols = other.mCols;
     mCrs = other.mCrs;
     mGeoTransform = other.mGeoTransform;
-    mNoData = other.mNoData;
     mHasNoData = other.mHasNoData;
     mError = other.mError;
     mValid = other.mValid;
 
     mDataType = dataType;
+    mNoData =
+        mHasNoData ? convertValueForDataType( other.mNoData, mDataType ) : std::numeric_limits<double>::quiet_NaN();
 
     prepareDataArray();
 
@@ -332,14 +335,29 @@ SingleBandRaster::SingleBandRaster( const SingleBandRaster &other, const GDALDat
     {
         for ( size_t i = 0; i < cells(); i++ )
         {
-            writeValue( i, other.value( i ) );
+            const double val = other.value( i );
+            if ( mHasNoData && simplerasters::compareValues( val, other.mNoData ) )
+            {
+                mData[i] = mNoData;
+            }
+            else
+            {
+                mData[i] = convertValueForDataType( val, mDataType );
+            }
         }
 
         mDataValid = other.mDataValid;
     }
     else
     {
-        prefillValues( mNoData );
+        if ( mHasNoData || GDALDataTypeIsFloating( mDataType ) )
+        {
+            prefillValues( mNoData );
+        }
+        else
+        {
+            prefillValues( 0.0 );
+        }
         mDataValid = true;
     }
 }

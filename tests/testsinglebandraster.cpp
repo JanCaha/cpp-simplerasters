@@ -218,6 +218,8 @@ TEST_F( SingleBandRasterTest, CopyRasterRetype )
     ASSERT_NE( r.dataSize(), rCopy.dataSize() );
     ASSERT_GE( r.dataSize(), rCopy.dataSize() );
     ASSERT_EQ( rCopy.valueAt( -336531.4064, -1189032.2883 ), 1010 );
+    EXPECT_DOUBLE_EQ( rCopy.noData(), -32768.0 );
+    EXPECT_TRUE( rCopy.isNoData( 174, 222 ) );
 }
 
 TEST_F( SingleBandRasterTest, DataSize )
@@ -403,6 +405,27 @@ TEST_F( SingleBandRasterTest, NullSharedPtrPointSafety )
     EXPECT_TRUE( std::isnan( y ) );
 
     EXPECT_FALSE( r.isInside( nullPoint ) );
+}
+
+TEST( SingleBandRaster, IntegerRetypeNoNoDataAndClamping )
+{
+    SingleBandRaster noNoData( TEST_DATA_DSM_NO_NODATA );
+    ASSERT_TRUE( noNoData.isValid() );
+    ASSERT_FALSE( noNoData.hasNoData() );
+
+    SingleBandRaster intCopy( noNoData, GDALDataType::GDT_Int16, false );
+    ASSERT_TRUE( intCopy.isValid() );
+    ASSERT_TRUE( intCopy.isDataValid() );
+    EXPECT_FALSE( std::isnan( intCopy.value( 0, 0 ) ) );
+    EXPECT_DOUBLE_EQ( intCopy.value( 0, 0 ), 0.0 );
+
+    SingleBandRaster byteRaster( TEST_DATA_DSM_BYTE );
+    byteRaster.writeValue( 0, 0, -10.4 );
+    EXPECT_DOUBLE_EQ( byteRaster.value( 0, 0 ), 0.0 );
+    byteRaster.writeValue( 0, 0, 300.7 );
+    EXPECT_DOUBLE_EQ( byteRaster.value( 0, 0 ), 255.0 );
+    byteRaster.writeValue( 0, 0, 42.6 );
+    EXPECT_DOUBLE_EQ( byteRaster.value( 0, 0 ), 43.0 );
 }
 
 int main( int argc, char **argv )

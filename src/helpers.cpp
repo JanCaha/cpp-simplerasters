@@ -107,6 +107,21 @@ std::string fileFilter( GDALMajorObject *object )
     return res;
 }
 
+double convertValueForDataType( const double value, const GDALDataType dataType )
+{
+    if ( dataType == GDALDataType::GDT_Unknown )
+    {
+        return value;
+    }
+
+    if ( std::isnan( value ) && !GDALDataTypeIsFloating( dataType ) )
+    {
+        return 0.0;
+    }
+
+    return GDALAdjustValueToDataType( dataType, value, nullptr, nullptr );
+}
+
 std::string simplerasters::rasterFormatsFileFilters()
 {
     registerGDAL();
