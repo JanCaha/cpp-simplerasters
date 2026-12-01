@@ -39,7 +39,8 @@ SingleBandRaster &SingleBandRaster::operator=( SingleBandRaster &&other ) noexce
     return *this;
 }
 
-SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType dataType, const size_t bandNumber )
+SingleBandRaster::SingleBandRaster( const std::filesystem::path &path, const GDALDataType dataType,
+                                    const size_t bandNumber )
 {
 
     setUpGDAL();
@@ -47,8 +48,9 @@ SingleBandRaster::SingleBandRaster( const std::string &path, const GDALDataType 
     CPLErrorHandlerPusher errorHandler( CPLQuietErrorHandler );
     CPLErrorReset();
 
+    const std::string utf8Path = pathToUtf8( path );
     GDALDatasetUniquePtr dataset =
-        GDALDatasetUniquePtr( GDALDataset::FromHandle( GDALOpen( path.c_str(), GA_ReadOnly ) ) );
+        GDALDatasetUniquePtr( GDALDataset::FromHandle( GDALOpen( utf8Path.c_str(), GA_ReadOnly ) ) );
 
     mValid = false;
     mDataValid = false;
@@ -345,7 +347,7 @@ double SingleBandRaster::valueAt( const double x, const double y ) const
     return value( row, col );
 }
 
-bool SingleBandRaster::saveFile( const std::string &filename, const std::string &driverName )
+bool SingleBandRaster::saveFile( const std::filesystem::path &filename, const std::string &driverName )
 {
     if ( !mValid || !mData || !mDataValid || mRows <= 0 || mCols <= 0 )
     {
@@ -357,6 +359,8 @@ bool SingleBandRaster::saveFile( const std::string &filename, const std::string 
 
     CPLErrorHandlerPusher errorHandler( CPLQuietErrorHandler );
     CPLErrorReset();
+
+    const std::string utf8Filename = pathToUtf8( filename );
 
     GDALDriver *driver = GDALDriver::FromHandle( GDALGetDriverByName( driverName.c_str() ) );
 
@@ -417,7 +421,7 @@ bool SingleBandRaster::saveFile( const std::string &filename, const std::string 
 
     if ( CSLFetchBoolean( driver->GetMetadata(), GDAL_DCAP_CREATE, FALSE ) )
     {
-        GDALDatasetUniquePtr dataset( driver->Create( filename.c_str(), mCols, mRows, 1, mDataType, nullptr ) );
+        GDALDatasetUniquePtr dataset( driver->Create( utf8Filename.c_str(), mCols, mRows, 1, mDataType, nullptr ) );
 
         if ( !dataset )
         {
@@ -455,7 +459,7 @@ bool SingleBandRaster::saveFile( const std::string &filename, const std::string 
         }
 
         GDALDatasetUniquePtr outDataset(
-            driver->CreateCopy( filename.c_str(), memDataset.get(), FALSE, nullptr, nullptr, nullptr ) );
+            driver->CreateCopy( utf8Filename.c_str(), memDataset.get(), FALSE, nullptr, nullptr, nullptr ) );
 
         if ( !outDataset )
         {

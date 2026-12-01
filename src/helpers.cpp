@@ -122,6 +122,12 @@ double convertValueForDataType( const double value, const GDALDataType dataType 
     return GDALAdjustValueToDataType( dataType, value, nullptr, nullptr );
 }
 
+std::string pathToUtf8( const std::filesystem::path &path )
+{
+    const auto u8 = path.u8string();
+    return std::string( reinterpret_cast<const char *>( u8.data() ), u8.size() );
+}
+
 std::string simplerasters::rasterFormatsFileFilters()
 {
     registerGDAL();

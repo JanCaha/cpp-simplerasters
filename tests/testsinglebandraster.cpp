@@ -536,6 +536,23 @@ TEST( SingleBandRaster, ConstructFromScratch )
     EXPECT_FALSE( badType.error().empty() );
 }
 
+TEST( SingleBandRaster, FilesystemPathSupport )
+{
+    const std::filesystem::path inputPath = std::filesystem::path( TEST_DATA_DIR ) / "dsm.tif";
+    SingleBandRaster r( inputPath );
+    ASSERT_TRUE( r.isValid() );
+
+    const std::filesystem::path outputPath = std::filesystem::temp_directory_path() / "simplerasters_fs_path.tif";
+    std::filesystem::remove( outputPath );
+    ASSERT_TRUE( r.saveFile( outputPath ) );
+
+    ProjectedSquareCellRaster reloaded( outputPath );
+    ASSERT_TRUE( reloaded.isValid() );
+    EXPECT_TRUE( r.sameValues( reloaded ) );
+
+    std::filesystem::remove( outputPath );
+}
+
 int main( int argc, char **argv )
 {
     testing::InitGoogleTest( &argc, argv );
