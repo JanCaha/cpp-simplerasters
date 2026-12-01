@@ -15,15 +15,20 @@ macro(library_settings target_name)
 
     get_target_property(target_type ${target_name} TYPE)
 
-    if (WIN32)
-        if(target_type STREQUAL "STATIC_LIBRARY")
+    if(target_type STREQUAL "STATIC_LIBRARY")
+        target_compile_definitions(${target_name} PUBLIC SIMPLERASTERS_STATIC)
+        if(WIN32)
             set_target_properties(${target_name} PROPERTIES OUTPUT_NAME "${LIBRARY_NAME_LOWER}_static")
         else()
             set_target_properties(${target_name} PROPERTIES OUTPUT_NAME ${LIBRARY_NAME_LOWER})
-            target_compile_definitions(${target_name} PRIVATE SIMPLERASTERS_EXPORTS)
         endif()
     else()
-        set_target_properties(${target_name} PROPERTIES OUTPUT_NAME ${LIBRARY_NAME_LOWER})
+        set_target_properties(${target_name} PROPERTIES
+            OUTPUT_NAME ${LIBRARY_NAME_LOWER}
+            CXX_VISIBILITY_PRESET hidden
+            VISIBILITY_INLINES_HIDDEN ON
+        )
+        target_compile_definitions(${target_name} PRIVATE SIMPLERASTERS_EXPORTS)
     endif()
 
     set_target_properties(${target_name} PROPERTIES VERSION ${PROJECT_VERSION})

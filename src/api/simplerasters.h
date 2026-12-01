@@ -16,21 +16,25 @@ Copyright (C) 2023 Jan Caha
 #include "gdal_priv.h"
 #include "ogr_geometry.h"
 
-#if defined( _WIN32 ) || defined( __CYGWIN__ )
+#if defined( SIMPLERASTERS_STATIC )
+#define SIMPLERASTERS_API
+#elif defined( _WIN32 ) || defined( __CYGWIN__ )
 #ifdef SIMPLERASTERS_EXPORTS
-#define DLL_API __declspec( dllexport )
+#define SIMPLERASTERS_API __declspec( dllexport )
 #else
-#define DLL_API __declspec( dllimport )
+#define SIMPLERASTERS_API __declspec( dllimport )
 #endif
+#elif defined( __GNUC__ ) || defined( __clang__ )
+#define SIMPLERASTERS_API __attribute__( ( visibility( "default" ) ) )
 #else
-#define DLL_API
+#define SIMPLERASTERS_API
 #endif
 
 //////////
 // Classes
 //////////
 
-class DLL_API AbstractRaster
+class SIMPLERASTERS_API AbstractRaster
 {
   public:
     bool isValid() const;
@@ -95,7 +99,7 @@ class DLL_API AbstractRaster
     void bBoxCoordinates( double &minX, double &maxX, double &minY, double &maxY ) const;
 };
 
-class DLL_API SingleBandRaster : public AbstractRaster
+class SIMPLERASTERS_API SingleBandRaster : public AbstractRaster
 {
   public:
     SingleBandRaster() {};
@@ -155,7 +159,7 @@ class DLL_API SingleBandRaster : public AbstractRaster
     std::size_t toIndex( int row, int column ) const;
 };
 
-class DLL_API ProjectedSquareCellRaster : public SingleBandRaster
+class SIMPLERASTERS_API ProjectedSquareCellRaster : public SingleBandRaster
 {
   public:
     ProjectedSquareCellRaster( const std::string &path, GDALDataType dataType = GDALDataType::GDT_Unknown,
@@ -174,8 +178,8 @@ class DLL_API ProjectedSquareCellRaster : public SingleBandRaster
 
 namespace simplerasters
 {
-    DLL_API std::string rasterFormatsFileFilters();
+    SIMPLERASTERS_API std::string rasterFormatsFileFilters();
 
-    DLL_API bool compareValues( const double &a, const double &b,
-                                double epsilon = 4 * std::numeric_limits<double>::epsilon() );
+    SIMPLERASTERS_API bool compareValues( const double &a, const double &b,
+                                          double epsilon = 4 * std::numeric_limits<double>::epsilon() );
 } // namespace simplerasters

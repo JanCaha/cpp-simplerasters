@@ -7,7 +7,7 @@ find_dependency(GDAL REQUIRED)
 include("${CMAKE_CURRENT_LIST_DIR}/SimpleRastersTargets.cmake")
 
 # Define standard variables for compatibility
-set(SIMPLERASTERS_INCLUDE_DIRS "${PACKAGE_PREFIX_DIR}/include/SimpleRasters")
+set(SIMPLERASTERS_INCLUDE_DIRS "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@/SimpleRasters")
 set(SIMPLERASTERS_VERSION "@PROJECT_VERSION@")
 set(SimpleRasters_FOUND TRUE)
 
@@ -16,12 +16,16 @@ set(SIMPLERASTERS_LIBRARIES SimpleRasters::simplerasters_shared)
 
 # Handle requested components
 if(SimpleRasters_FIND_COMPONENTS)
+    set(SIMPLERASTERS_LIBRARIES "")
     foreach(comp ${SimpleRasters_FIND_COMPONENTS})
         if(comp STREQUAL "static")
-            set(SIMPLERASTERS_LIBRARIES SimpleRasters::simplerasters_static)
+            list(APPEND SIMPLERASTERS_LIBRARIES SimpleRasters::simplerasters_static)
+            set(SimpleRasters_${comp}_FOUND TRUE)
         elseif(comp STREQUAL "shared" OR comp STREQUAL "dynamic")
-            set(SIMPLERASTERS_LIBRARIES SimpleRasters::simplerasters_shared)
+            list(APPEND SIMPLERASTERS_LIBRARIES SimpleRasters::simplerasters_shared)
+            set(SimpleRasters_${comp}_FOUND TRUE)
         else()
+            set(SimpleRasters_${comp}_FOUND FALSE)
             set(SimpleRasters_FOUND FALSE)
             set(SimpleRasters_NOT_FOUND_MESSAGE "Unsupported component: ${comp}")
         endif()
